@@ -198,3 +198,29 @@ test("the split-screen strip hides the car bar", async ({ page }) => {
   await expect(page.getByTestId("car-bar")).toBeHidden();
   await expect(page.getByTestId("record")).toBeInViewport();
 });
+
+test("cars without a fuel reading: enter the engine size, fuel use is estimated", async ({
+  page,
+}) => {
+  test.skip(test.info().project.name === "split-screen", "Connect is done in full view");
+  // Like a Ford 1.5 EcoBoost: no MAF (10) or fuel rate (5E), but engine load and rpm.
+  await installFakeAdapter(page, { supported: ["04", "05", "0C", "0D", "20", "40", "49"] });
+  await page.goto("./");
+  await page.getByTestId("car-connect").click();
+  await expect(page.locator("#car-status")).toContainText("Enter the engine size in Settings");
+  await expect(page.getByTestId("jerk-label")).toHaveText("Jerk m/s³");
+  await page.getByTestId("car-connect").click(); // disconnect
+
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByTestId("engine-litres").fill("1,5"); // a decimal comma works too
+  await page.getByTestId("engine-litres").blur();
+  await expect(page.locator("#engine-status")).toHaveText("Saved.");
+  await expect(page.getByTestId("engine-litres")).toHaveValue("1.5");
+  await page.getByRole("button", { name: "Drive", exact: true }).click();
+
+  await page.getByTestId("car-connect").click();
+  await expect(page.locator("#car-status")).toContainText("estimated from engine load");
+  // 35 % load at 1800 rpm on 1.5 L: 3.09 L/h; at the fake car's 50 km/h that's 6.2 L/100 km.
+  await expect(page.getByTestId("jerk-label")).toHaveText("L/100");
+  await expect(page.getByTestId("jerk")).toHaveText("6.2");
+});

@@ -124,7 +124,15 @@ How fuel is worked out: from the car's own fuel-rate reading when it has one, ot
 the mass air flow sensor (litres per hour = grams of air per second × 3600 ÷ (14.7 × 740),
 i.e. petrol's air/fuel ratio and density). This is the same method Torque uses; it reads a
 little high when you coast in gear (the engine cuts fuel but air still flows), and it
-assumes a petrol engine. Consumption per 100 km uses the drive's GPS distance. The
+assumes a petrol engine.
+
+Many cars, Fords especially, report neither over standard OBD (the dashboard's figure comes
+from the car's own network). Then the status line asks for the engine size: enter it in
+**Settings → Engine size (litres)** (for example 1.5) and connect again. Fuel is then
+estimated from engine load and rpm: air = load × engine size × rpm ÷ 2 at standard air
+density (1.184 g/L), then fuel as above. Engine load is read every cycle for this. It's an
+estimate, good to roughly ±15 %; the status line says when fuel is estimated. Each drive
+keeps which readings the car supported and where its fuel figures came from (`obdInfo`). Consumption per 100 km uses the drive's GPS distance. The
 smoothness score still comes from GPS only, so drives with and without the car connected
 compare fairly.
 
@@ -204,31 +212,40 @@ don't depend on how the phone is mounted, and live drives and GPX files score th
 
 ### Course difficulty
 
-An 80 on twisty town roads is a better drive than an 87 on an empty motorway. Every drive
-therefore gets a **Difficulty**, 0.0 to 10.0: how hard the road itself makes it to drive
-smoothly. History shows it on the right of each drive; while recording, the Drive tab shows
-it for the trip so far (from 1 km). It never changes the score.
+An 80 on twisty mountain roads is a better drive than an 87 on an empty motorway. Every
+drive therefore gets a **Difficulty**, 0.0 to 10.0: how hard the road itself makes it to
+drive smoothly. History shows it on the right of each drive; while recording, the Drive tab
+shows it for the trip so far (from 1 km). It never changes the score.
 
 Only the road's shape counts, never speed: driving the same road faster or slower gives the
-same difficulty, so you can't raise it by rushing into bends. Opening a drive shows its three
-parts:
+same difficulty. The road is cut into 100 m pieces and each piece's turn is added up with
+its direction, so GPS wobble cancels out; neighbouring pieces turning the same way make one
+bend (it counts once it has turned 20°). Opening a drive shows the four parts:
 
-- **Turning, up to 4.5:** how many degrees the road turns per km. Turns are added up over
-  every 100 m with their direction, so GPS wobble cancels out and a real bend adds up. Very
-  gentle curves (radius over about 700 m, a motorway curve) are ignored; tight ones (radius
-  under about 95 m) count twice.
-- **Bends, up to 3:** how many separate bends per km. A bend counts once it has turned 20°;
-  an S-bend is two.
-- **Hills, up to 2.5:** metres up plus metres down per km, from GPS altitude smoothed over
+- **Twisty, up to 4:** bends that come straight after another bend (within 200 m), per km.
+  That's what makes a mountain road hard. A city grid's junction turns are far apart, so
+  they barely count here.
+- **Curvy, up to 2.5:** the share of the road that is curved (15° or more per 100 m, a
+  radius under about 380 m).
+- **Sharp turns, up to 1.5:** turns of 45° or more per km, wherever they are: junctions,
+  roundabouts, hairpins.
+- **Hills, up to 2:** metres up plus metres down per km, from GPS altitude smoothed over
   150 m of road, with a 5 m dead band so altitude noise doesn't count. Only drives recorded
-  from 1.1 on (or GPX files with elevation) have altitude; older drives get no hill points.
+  from 1.1 on (or GPX files with elevation) have altitude.
 
-Each part ignores a baseline every road has (30°/km of turning, 0.3 bends per km, 2 m/km of
-up and down) and levels off towards its maximum: points = max × (1 − e^-(value − baseline) /
-scale), with scales of 80°/km, 1.2 bends per km and 30 m/km. Calibrated on Madeira (town
-6.7, expressway 6.0, VR1 motorway 5.6 before hills, which add about 1 to 2 there) and
-simulated Danish roads (a motorway 0, a gently curving country road under 1). Drives under
-1 km get no difficulty.
+Each part ignores a baseline every road has (0.2 linked bends per km, 25 % of the road
+curved, 2 m/km of up and down) and levels off towards its maximum: points = max × (1 −
+e^-(value − baseline) / scale), with scales of 1 linked bend per km, 0.2 (20 % of the road),
+1.5 sharp turns per km and 30 m/km.
+
+Why it changed in 1.7: the earlier version added up degrees turned per km and counted any
+turn over 60° twice, so four ordinary right-angle junction turns on a 4.7 km Copenhagen
+drive scored 5.9, as hard as Madeira. What separates a twisty road from a city grid is bends
+following each other: 0.4 per km in Copenhagen against 1.2 to 1.7 in Madeira.
+
+Calibration: Madeira town 5.3, expressway 5.6 and VR1 motorway 5.0 (before hills, which add
+about 1 to 2 there), Copenhagen city 2.4, and simulated Danish roads: a motorway 0, a
+gently curving country road 0.3. Drives under 1 km get no difficulty.
 
 ### Coming next
 

@@ -150,6 +150,24 @@
           <p class="status" id="update-status" role="status"></p>
         </div>
         <div class="card">
+          <h3>
+            <label for="engine-litres" data-i18n="settings.engine">Engine size (litres)</label>
+          </h3>
+          <p class="hint" data-i18n="settings.engineHint">
+            Only needed if your car doesn't report fuel use: fuel is then estimated from engine
+            load. Takes effect the next time you connect the car.
+          </p>
+          <input
+            type="text"
+            inputmode="decimal"
+            id="engine-litres"
+            data-testid="engine-litres"
+            placeholder="1.5"
+            autocomplete="off"
+          />
+          <p class="status" id="engine-status" role="status"></p>
+        </div>
+        <div class="card">
           <h3><label for="language" data-i18n="settings.language">Language</label></h3>
           <select id="language" data-testid="language"></select>
         </div>

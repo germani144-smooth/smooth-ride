@@ -103,11 +103,27 @@ export function fuelRateLh({ fuelRate, maf }) {
   return (maf * 3600) / (PETROL.afr * PETROL.density);
 }
 
+/** Air at the standard conditions engine load is defined against: 1.184 g per litre. */
+export const AIR_DENSITY = 1.184;
+
+/**
+ * Fuel use (L/h) estimated from engine load and rpm, for cars that report neither fuel rate
+ * nor mass air flow (many Fords). Engine load (PID 04) is the air the engine takes in as a
+ * share of what it could take in, so air ≈ load × engine size × rpm / 2 strokes, at standard
+ * air density; fuel follows at the petrol air-to-fuel ratio. Needs the engine size in litres.
+ * An estimate: good to roughly ±15 %.
+ */
+export function loadFuelRateLh({ load, rpm }, engineLitres) {
+  if (load == null || rpm == null || !(engineLitres > 0)) return null;
+  const airGramsPerSecond = (load / 100) * AIR_DENSITY * engineLitres * (rpm / 120);
+  return fuelRateLh({ fuelRate: null, maf: airGramsPerSecond });
+}
+
 /**
  * An ELM327 session over `transport`. init() resets the adapter, connects to the car and
  * finds which PIDs it supports; poll() reads one cycle and returns a row (see ROW).
  */
-export function createElmSession(transport, { now = () => Date.now() } = {}) {
+export function createElmSession(transport, { now = () => Date.now(), engineLitres = null } = {}) {
   let supported = new Set();
   let cycle = 0;
   let version = null;
@@ -151,10 +167,24 @@ export function createElmSession(transport, { now = () => Date.now() } = {}) {
   function plan() {
     const input = supported.has("49") ? "49" : "11";
     const fast = ["0D", "0C", input].filter((p) => supported.has(p));
-    if (supported.has("5E")) fast.push("5E");
-    else if (supported.has("10")) fast.push("10");
-    const slow = ["05", "04"].filter((p) => supported.has(p));
+    const source = fuelSource();
+    if (source === "rate") fast.push("5E");
+    else if (source === "maf") fast.push("10");
+    else if (source === "load") fast.push("04"); // the estimate needs load every cycle
+    const slow = ["05", "04"].filter((p) => supported.has(p) && !fast.includes(p));
     return { fast, slow };
+  }
+
+  /** Where fuel use comes from: the car's fuel rate, its air flow, an estimate, or nothing. */
+  function fuelSource() {
+    if (supported.has("5E")) return "rate";
+    if (supported.has("10")) return "maf";
+    if (canEstimate() && engineLitres > 0) return "load";
+    return null;
+  }
+
+  function canEstimate() {
+    return supported.has("04") && supported.has("0C");
   }
 
   async function read(pid) {
@@ -171,6 +201,7 @@ export function createElmSession(transport, { now = () => Date.now() } = {}) {
     const { fast, slow } = plan();
     const v = {};
     for (const pid of fast) v[PIDS[pid].key] = await read(pid);
+    if (fast.includes("04")) lastLoad = v.load ?? null;
     if (cycle % 10 === 0) {
       if (slow.includes("05")) lastCoolant = await read("05");
       if (slow.includes("04")) lastLoad = await read("04");
@@ -184,7 +215,10 @@ export function createElmSession(transport, { now = () => Date.now() } = {}) {
       throttle: v.throttle ?? null,
       load: lastLoad,
       coolant: lastCoolant,
-      fuelRate: fuelRateLh({ fuelRate: v.fuelRate ?? null, maf: v.maf ?? null }),
+      fuelRate:
+        fuelSource() === "load"
+          ? loadFuelRateLh({ load: lastLoad, rpm: v.rpm ?? null }, engineLitres)
+          : fuelRateLh({ fuelRate: v.fuelRate ?? null, maf: v.maf ?? null }),
       pedal: v.pedal ?? null,
     };
     return row;
@@ -201,9 +235,25 @@ export function createElmSession(transport, { now = () => Date.now() } = {}) {
     get hasThrottle() {
       return supported.has("49") || supported.has("11");
     },
-    /** Whether this car can give fuel use at all. */
+    /** Whether this car can give fuel use at all (measured or estimated). */
     get hasFuel() {
-      return supported.has("5E") || supported.has("10");
+      return fuelSource() != null;
+    },
+    /** "rate", "maf", "load" (estimated from engine load) or null. */
+    get fuelSource() {
+      return fuelSource();
+    },
+    /** No fuel reading, but an estimate would work once the engine size is set. */
+    get needsEngineSize() {
+      return !supported.has("5E") && !supported.has("10") && canEstimate() && !(engineLitres > 0);
+    },
+    /** What to keep with the drive, so its car data can be understood later. */
+    get info() {
+      return {
+        pids: [...supported].sort(),
+        fuel: fuelSource(),
+        engineLitres: fuelSource() === "load" ? engineLitres : null,
+      };
     },
   };
 }

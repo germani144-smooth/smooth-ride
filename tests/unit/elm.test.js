@@ -7,6 +7,7 @@ import {
   parseSupported,
   fuelRateLh,
   createElmSession,
+  loadFuelRateLh,
   PETROL,
 } from "../../js/core/elm.js";
 import {
@@ -236,4 +237,51 @@ test("drives carry car data: summary on finalize, validated on import", async ()
   assert.ok(isValidDrive(d));
   assert.equal(isValidDrive({ ...d, obd: [["bad"]] }), false);
   assert.equal(finalizeDrive(makeDrive({ source: "gpx", fixes })).summary.car, null);
+});
+
+test("cars without fuel rate or air flow: fuel estimated from engine load once the engine size is known", async () => {
+  // Like a Ford 1.5 EcoBoost: speed, rpm, load, coolant and pedal, no MAF (10) or fuel rate (5E).
+  const supported = ["04", "05", "0C", "0D", "20", "40", "49"];
+  const car = { load: 35, rpm: 1800 };
+  const without = createElmSession(transportFor(createFakeElm({ supported, car })));
+  await without.init();
+  assert.equal(without.hasFuel, false);
+  assert.equal(without.needsEngineSize, true);
+  assert.equal(without.fuelSource, null);
+  assert.equal((await without.poll()).fuelRate, null);
+
+  const session = createElmSession(transportFor(createFakeElm({ supported, car })), {
+    engineLitres: 1.5,
+  });
+  await session.init();
+  assert.equal(session.hasFuel, true);
+  assert.equal(session.needsEngineSize, false);
+  assert.equal(session.fuelSource, "load");
+  assert.deepEqual(session.plan(), { fast: ["0D", "0C", "49", "04"], slow: ["05"] });
+  const row = await session.poll();
+  // 35 % × 1.184 g/L × 1.5 L × 1800/120 = 9.32 g/s of air → 3.09 L/h of petrol.
+  close(row.fuelRate, (0.35 * 1.184 * 1.5 * 15 * 3600) / (14.7 * 740), 0.02);
+  close(row.load, 35, 0.5);
+  assert.deepEqual(session.info, { pids: supported, fuel: "load", engineLitres: 1.5 });
+});
+
+test("loadFuelRateLh: needs load, rpm and a real engine size", () => {
+  close(
+    loadFuelRateLh({ load: 100, rpm: 6000 }, 1.5),
+    (1.184 * 1.5 * 50 * 3600) / (14.7 * 740),
+    1e-9,
+  );
+  assert.equal(loadFuelRateLh({ load: null, rpm: 1000 }, 1.5), null);
+  assert.equal(loadFuelRateLh({ load: 30, rpm: 1000 }, null), null);
+  assert.equal(loadFuelRateLh({ load: 30, rpm: 1000 }, 0), null);
+});
+
+test("a measured fuel reading always wins over the estimate", async () => {
+  const supported = ["04", "05", "0C", "0D", "10", "11", "20"];
+  const session = createElmSession(transportFor(createFakeElm({ supported })), {
+    engineLitres: 1.5,
+  });
+  await session.init();
+  assert.equal(session.fuelSource, "maf");
+  assert.equal(session.needsEngineSize, false);
 });

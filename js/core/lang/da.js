@@ -38,6 +38,9 @@ export default {
   "car.connected": "Bil forbundet.",
   "car.connectedVersion": "Bil forbundet ({version}).",
   "car.noFuel": "Denne bil oplyser ikke brændstofforbrug.",
+  "car.needEngine":
+    "Denne bil oplyser ikke brændstofforbrug. Angiv motorstørrelsen i Indstillinger for at anslå det.",
+  "car.fuelEstimated": "Brændstofforbruget er anslået ud fra motorbelastningen.",
   "car.notAnswering": "Bilen svarer ikke (er tændingen slået fra?)",
   "car.noSerial": "Denne browser kan ikke nå Bluetooth-adaptere. Brug Chrome på Android.",
   "car.noAdapter": "Ingen adapter valgt.",
@@ -84,11 +87,13 @@ export default {
   "detail.confirmDelete": "Slet denne tur?",
   "course.title": "Rutens sværhed",
   "course.difficulty": "Sværhed /10",
-  "course.turning": "Drejning /4.5",
-  "course.bends": "Sving /3",
-  "course.hills": "Bakker /2.5",
-  "course.turningPerKm": "Drejning °/km",
-  "course.bendsPerKm": "Sving /km",
+  "course.twisty": "Snoet /4",
+  "course.curvy": "Kurvet /2.5",
+  "course.turns": "Skarpe sving /1.5",
+  "course.hills": "Bakker /2",
+  "course.linkedPerKm": "Sving efter sving /km",
+  "course.curvedShare": "Vej i kurve %",
+  "course.turnsPerKm": "Skarpe sving /km",
   "course.hillsPerKm": "Op og ned m/km",
   "carData.title": "Bildata",
   "carData.fuel": "Brændstof brugt L",
@@ -108,6 +113,10 @@ export default {
   "settings.latest": "Du har den nyeste version.",
   "settings.offline": "Kunne ikke søge (offline?).",
   "settings.language": "Sprog",
+  "settings.engine": "Motorstørrelse (liter)",
+  "settings.engineHint":
+    "Kun nødvendig, hvis bilen ikke oplyser brændstofforbrug: så anslås det ud fra motorbelastningen. Gælder næste gang, du forbinder bilen.",
+  "settings.engineSaved": "Gemt.",
   "backup.title": "Backup",
   "backup.hint": "Dine data bliver på denne telefon. Eksportér en backup en gang imellem.",
   "backup.exportAll": "Eksportér alle",
@@ -162,7 +171,7 @@ export default {
     },
     {
       title: "Rutens sværhed",
-      body: "Sværhed, fra 0,0 til 10,0, viser hvor svært selve vejen gjorde det at køre blødt: hvor meget og hvor ofte den drejer, og hvor meget den går op og ned. En lige, flad motorvej ligger tæt på 0; snoede bjergveje tæt på 10.\n\nDen ændrer aldrig din score, og din fart påvirker den ikke. Den er der, så du kan skelne en 80 på en svær vej fra en 80 på en let.",
+      body: "Sværhed, fra 0,0 til 10,0, viser hvor svært selve vejen gjorde det at køre blødt. Fire ting tæller:\n\n- Snoet: sving, der kommer lige efter hinanden, som på en bjergvej.\n- Kurvet: hvor meget af vejen der er i kurve.\n- Skarpe sving: sving på 45° eller mere, som kryds, rundkørsler og hårnålesving.\n- Bakker: hvor meget vejen går op og ned.\n\nEn lige, flad motorvej ligger tæt på 0, et byområde med lige gader omkring 2 til 3, og snoede bjergveje tæt på 10. Den ændrer aldrig din score, og din fart påvirker den ikke. Den er der, så du kan skelne en 80 på en svær vej fra en 80 på en let.",
     },
     {
       title: "Sådan får du en god score",
@@ -170,7 +179,7 @@ export default {
     },
     {
       title: "Bildata",
-      body: "Med en ELM327 Bluetooth-adapter i bilens OBD-stik viser appen også en speederbjælke og brændstofforbrug, mens du kører, og brændstoftal for hver tur. Scoren bruger aldrig bildata, så ture med og uden bilen forbundet kan sammenlignes fair.",
+      body: "Med en ELM327 Bluetooth-adapter i bilens OBD-stik viser appen også en speederbjælke og brændstofforbrug, mens du kører, og brændstoftal for hver tur. Mange biler (især Ford) oplyser ikke brændstofforbrug over OBD; angiv motorstørrelsen i Indstillinger, så anslår appen det ud fra motorbelastningen, med omkring 15 % nøjagtighed. Scoren bruger aldrig bildata, så ture med og uden bilen forbundet kan sammenlignes fair.",
     },
     {
       title: "Dine data",

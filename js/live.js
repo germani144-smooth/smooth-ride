@@ -101,7 +101,10 @@ export function createRecorder({ els, onStopped, car = null }) {
     if (++sinceSave >= SAVE_EVERY) {
       sinceSave = 0;
       const rows = car?.rows();
-      if (rows?.length) drive.obd = rows;
+      if (rows?.length) {
+        drive.obd = rows;
+        drive.obdInfo = car.info() ?? drive.obdInfo;
+      }
       db.put(drive).catch(() => {});
     }
   }
@@ -158,8 +161,12 @@ export function createRecorder({ els, onStopped, car = null }) {
     clearInterval(clock);
     clock = null;
     els.timer.hidden = true;
+    const info = car?.info();
     const rows = car?.stopCapture();
-    if (rows) drive.obd = rows;
+    if (rows) {
+      drive.obd = rows;
+      drive.obdInfo = info ?? drive.obdInfo;
+    }
     const done = finalizeDrive(drive);
     drive = null;
     analyzer = createAnalyzer();

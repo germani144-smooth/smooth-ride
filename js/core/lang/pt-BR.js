@@ -38,6 +38,9 @@ export default {
   "car.connected": "Carro conectado.",
   "car.connectedVersion": "Carro conectado ({version}).",
   "car.noFuel": "Este carro não informa o consumo de combustível.",
+  "car.needEngine":
+    "Este carro não informa o consumo de combustível. Informe a cilindrada nas Configurações para estimá-lo.",
+  "car.fuelEstimated": "O consumo é estimado a partir da carga do motor.",
   "car.notAnswering": "O carro não responde (ignição desligada?)",
   "car.noSerial":
     "Este navegador não consegue acessar adaptadores Bluetooth. Use o Chrome no Android.",
@@ -88,11 +91,13 @@ export default {
   "detail.confirmDelete": "Apagar esta viagem?",
   "course.title": "Dificuldade do percurso",
   "course.difficulty": "Dificuldade /10",
-  "course.turning": "Giro /4.5",
-  "course.bends": "Curvas /3",
-  "course.hills": "Morros /2.5",
-  "course.turningPerKm": "Giro °/km",
-  "course.bendsPerKm": "Curvas /km",
+  "course.twisty": "Sinuoso /4",
+  "course.curvy": "Curvado /2.5",
+  "course.turns": "Curvas fechadas /1.5",
+  "course.hills": "Morros /2",
+  "course.linkedPerKm": "Curva atrás de curva /km",
+  "course.curvedShare": "Estrada em curva %",
+  "course.turnsPerKm": "Curvas fechadas /km",
   "course.hillsPerKm": "Sobe e desce m/km",
   "carData.title": "Dados do carro",
   "carData.fuel": "Combustível usado L",
@@ -112,6 +117,10 @@ export default {
   "settings.latest": "Você tem a versão mais recente.",
   "settings.offline": "Não foi possível verificar (sem internet?).",
   "settings.language": "Idioma",
+  "settings.engine": "Cilindrada (litros)",
+  "settings.engineHint":
+    "Só é preciso se o carro não informa o consumo: aí ele é estimado a partir da carga do motor. Vale na próxima vez que você conectar o carro.",
+  "settings.engineSaved": "Salvo.",
   "backup.title": "Backup",
   "backup.hint": "Seus dados ficam neste celular. Exporte um backup de vez em quando.",
   "backup.exportAll": "Exportar tudo",
@@ -167,7 +176,7 @@ export default {
     },
     {
       title: "Dificuldade do percurso",
-      body: "A dificuldade, de 0,0 a 10,0, mostra o quanto a própria estrada dificultou dirigir suave: o quanto e com que frequência ela faz curvas, e o quanto sobe e desce. Uma rodovia reta e plana fica perto de 0; estradas sinuosas de serra ficam perto de 10.\n\nEla nunca muda a sua nota, e a sua velocidade não a afeta. Ela existe para você diferenciar um 80 numa estrada difícil de um 80 numa estrada fácil.",
+      body: "A dificuldade, de 0,0 a 10,0, mostra o quanto a própria estrada dificultou dirigir suave. Quatro coisas contam:\n\n- Sinuoso: curvas que vêm uma logo atrás da outra, como numa estrada de serra.\n- Curvado: quanto da estrada é em curva.\n- Curvas fechadas: curvas de 45° ou mais, como cruzamentos, rotatórias e grampos.\n- Morros: o quanto a estrada sobe e desce.\n\nUma rodovia reta e plana fica perto de 0, uma cidade com ruas em grade por volta de 2 a 3, e estradas sinuosas de serra perto de 10. Ela nunca muda a sua nota, e a sua velocidade não a afeta. Ela existe para você diferenciar um 80 numa estrada difícil de um 80 numa estrada fácil.",
     },
     {
       title: "Como tirar uma boa nota",
@@ -175,7 +184,7 @@ export default {
     },
     {
       title: "Dados do carro",
-      body: "Com um adaptador Bluetooth ELM327 na porta OBD do carro, o app também mostra uma barra do acelerador e o consumo enquanto você dirige, e os números de combustível de cada viagem. A nota nunca usa dados do carro, então viagens com e sem o carro conectado se comparam de forma justa.",
+      body: "Com um adaptador Bluetooth ELM327 na porta OBD do carro, o app também mostra uma barra do acelerador e o consumo enquanto você dirige, e os números de combustível de cada viagem. Muitos carros (principalmente Ford) não informam o consumo pelo OBD; informe a cilindrada nas Configurações e o app estima o consumo a partir da carga do motor, com uns 15 % de precisão. A nota nunca usa dados do carro, então viagens com e sem o carro conectado se comparam de forma justa.",
     },
     {
       title: "Seus dados",

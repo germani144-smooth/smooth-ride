@@ -42,6 +42,9 @@ export default {
   "car.connected": "Car connected.",
   "car.connectedVersion": "Car connected ({version}).",
   "car.noFuel": "This car doesn't report fuel use.",
+  "car.needEngine":
+    "This car doesn't report fuel use. Enter the engine size in Settings to estimate it.",
+  "car.fuelEstimated": "Fuel use is estimated from engine load.",
   "car.notAnswering": "Car not answering (ignition off?)",
   "car.noSerial": "This browser can't reach Bluetooth adapters. Use Chrome on Android.",
   "car.noAdapter": "No adapter chosen.",
@@ -89,11 +92,13 @@ export default {
   "detail.confirmDelete": "Delete this drive?",
   "course.title": "Course difficulty",
   "course.difficulty": "Difficulty /10",
-  "course.turning": "Turning /4.5",
-  "course.bends": "Bends /3",
-  "course.hills": "Hills /2.5",
-  "course.turningPerKm": "Turning °/km",
-  "course.bendsPerKm": "Bends /km",
+  "course.twisty": "Twisty /4",
+  "course.curvy": "Curvy /2.5",
+  "course.turns": "Sharp turns /1.5",
+  "course.hills": "Hills /2",
+  "course.linkedPerKm": "Bend after bend /km",
+  "course.curvedShare": "Road curved %",
+  "course.turnsPerKm": "Sharp turns /km",
   "course.hillsPerKm": "Up and down m/km",
   "carData.title": "Car data",
   "carData.fuel": "Fuel used L",
@@ -114,6 +119,10 @@ export default {
   "settings.latest": "You have the latest version.",
   "settings.offline": "Could not check (offline?).",
   "settings.language": "Language",
+  "settings.engine": "Engine size (litres)",
+  "settings.engineHint":
+    "Only needed if your car doesn't report fuel use: fuel is then estimated from engine load. Takes effect the next time you connect the car.",
+  "settings.engineSaved": "Saved.",
   "backup.title": "Backup",
   "backup.hint": "Your data stays on this phone. Export a backup now and then.",
   "backup.exportAll": "Export all",
@@ -169,7 +178,7 @@ export default {
     },
     {
       title: "Course difficulty",
-      body: "Difficulty, from 0.0 to 10.0, shows how hard the road itself made it to drive smoothly: how much and how often it turns, and how much it goes up and down. A straight, flat motorway is close to 0; twisty mountain roads are close to 10.\n\nIt never changes your score, and your speed doesn't affect it. It's there so you can tell an 80 on a hard road from an 80 on an easy one.",
+      body: "Difficulty, from 0.0 to 10.0, shows how hard the road itself made it to drive smoothly. Four things count:\n\n- Twisty: bends that come one straight after another, like on a mountain road.\n- Curvy: how much of the road is curved.\n- Sharp turns: turns of 45° or more, like junctions, roundabouts and hairpins.\n- Hills: how much the road goes up and down.\n\nA straight, flat motorway is close to 0, a city grid around 2 to 3, and twisty mountain roads close to 10. It never changes your score, and your speed doesn't affect it. It's there so you can tell an 80 on a hard road from an 80 on an easy one.",
     },
     {
       title: "How to get a good score",
@@ -177,7 +186,7 @@ export default {
     },
     {
       title: "Car data",
-      body: "With an ELM327 Bluetooth adapter in the car's OBD port, the app also shows a throttle bar and fuel use while you drive, and fuel figures for each drive. The score never uses car data, so drives with and without the car connected compare fairly.",
+      body: "With an ELM327 Bluetooth adapter in the car's OBD port, the app also shows a throttle bar and fuel use while you drive, and fuel figures for each drive. Many cars (Fords especially) don't report fuel use over OBD; enter the engine size in Settings and the app estimates it from engine load, to within about 15 %. The score never uses car data, so drives with and without the car connected compare fairly.",
     },
     {
       title: "Your data",

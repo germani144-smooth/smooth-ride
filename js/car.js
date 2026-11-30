@@ -11,7 +11,7 @@ const THROTTLE_SEGMENTS = 20;
 
 const MIN_CYCLE_MS = 250; // don't hammer the adapter faster than this
 
-export function createCar({ els }) {
+export function createCar({ els, getEngineLitres = () => null }) {
   let link = null;
   let session = null;
   let running = false;
@@ -97,7 +97,7 @@ export function createCar({ els }) {
     setStatus(t("car.connecting"));
     try {
       link = await openAdapter({ onClose: () => running && lost() });
-      session = createElmSession(link);
+      session = createElmSession(link, { engineLitres: getEngineLitres() });
       const info = await session.init();
       running = true;
       misses = 0;
@@ -107,7 +107,7 @@ export function createCar({ els }) {
       showCar(true);
       setStatus(
         (info.version ? t("car.connectedVersion", { version: info.version }) : t("car.connected")) +
-          (session.hasFuel ? "" : ` ${t("car.noFuel")}`),
+          ` ${fuelNote()}`.trimEnd(),
       );
       loop();
     } catch (err) {
@@ -122,6 +122,14 @@ export function createCar({ els }) {
     } finally {
       els.button.disabled = false;
     }
+  }
+
+  /** One sentence on where fuel use comes from (empty when the car reports it). */
+  function fuelNote() {
+    if (session.fuelSource === "load") return t("car.fuelEstimated");
+    if (session.needsEngineSize) return t("car.needEngine");
+    if (!session.hasFuel) return t("car.noFuel");
+    return "";
   }
 
   function lost() {
@@ -162,6 +170,8 @@ export function createCar({ els }) {
       capture = [];
     },
     rows: () => (capture ? capture.slice() : null),
+    /** Supported PIDs and the fuel source, stored with the drive as obdInfo. */
+    info: () => (session ? session.info : null),
     stopCapture() {
       const rows = capture;
       capture = null;

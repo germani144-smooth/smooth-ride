@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { courseDifficulty, part, DIFFICULTY } from "../../js/core/difficulty.js";
+import { courseDifficulty, part, findBends, DIFFICULTY } from "../../js/core/difficulty.js";
 import { finalizeDrive, makeDrive } from "../../js/core/drives.js";
 import { demoFixes } from "../../js/core/demo.js";
 
@@ -52,15 +52,17 @@ test("each part ignores its floor and levels off at its maximum", () => {
   assert.ok(Math.abs(part(110, options) - 4.5 * (1 - Math.exp(-1))) < 1e-9);
   assert.ok(part(100000, options) <= 4.5);
   assert.ok(part(100000, options) > 4.49);
-  const max = DIFFICULTY.turning.max + DIFFICULTY.bends.max + DIFFICULTY.hills.max;
+  const max =
+    DIFFICULTY.twisty.max + DIFFICULTY.curvy.max + DIFFICULTY.turns.max + DIFFICULTY.hills.max;
   assert.equal(max, 10);
 });
 
 test("a straight, flat road is 0.0", () => {
   const result = courseDifficulty(road(4000));
   assert.equal(result.difficulty, 0);
-  assert.equal(result.turning, 0);
-  assert.equal(result.bends, 0);
+  assert.equal(result.twisty, 0);
+  assert.equal(result.curvy, 0);
+  assert.equal(result.turns, 0);
   assert.equal(result.hills, null); // no altitude recorded
   assert.equal(result.hillsPerKm, null);
 });
@@ -81,7 +83,8 @@ test("speed never changes difficulty: the same road at 36 and 108 km/h", () => {
     Math.abs(slow.difficulty - fast.difficulty) <= 0.3,
     `slow ${slow.difficulty} vs fast ${fast.difficulty}`,
   );
-  assert.equal(slow.bendsPerKm, fast.bendsPerKm);
+  assert.ok(Math.abs(slow.linkedPerKm - fast.linkedPerKm) <= 0.05);
+  assert.ok(Math.abs(slow.turnsPerKm - fast.turnsPerKm) <= 0.05);
 });
 
 test("more and tighter bends make it harder", () => {
@@ -98,25 +101,28 @@ test("more and tighter bends make it harder", () => {
   );
   assert.ok(gentle.difficulty < 1.5, `gentle ${gentle.difficulty}`);
   assert.ok(twisty.difficulty > 6, `twisty ${twisty.difficulty}`);
-  assert.ok(twisty.bendsPerKm > gentle.bendsPerKm * 3);
-  assert.ok(twisty.turning <= DIFFICULTY.turning.max);
+  assert.ok(twisty.linkedPerKm > 3, `linked ${twisty.linkedPerKm}`);
+  assert.equal(gentle.linkedPerKm, 0); // 700 m of straight between bends: not linked
+  assert.ok(twisty.twisty <= DIFFICULTY.twisty.max);
 });
 
 test("an S-bend is two bends", () => {
-  // One 45° right then 45° left, otherwise straight, in 2 km.
+  // One 60° right then 60° left, otherwise straight, in 2 km.
   const result = courseDifficulty(
     road(2000, {
       headingAt: (metres) =>
         metres < 900
           ? 0
           : metres < 1000
-            ? 0.45 * (metres - 900)
+            ? 0.6 * (metres - 900)
             : metres < 1100
-              ? 45 - 0.45 * (metres - 1000)
+              ? 60 - 0.6 * (metres - 1000)
               : 0,
     }),
   );
-  assert.equal(result.bendsPerKm, 1);
+  // Two bends, the second straight after the first: one linked bend in 2 km.
+  assert.ok(Math.abs(result.linkedPerKm - 0.5) <= 0.02, `linked ${result.linkedPerKm}`);
+  assert.ok(Math.abs(result.turnsPerKm - 1) <= 0.02, `turns ${result.turnsPerKm}`);
 });
 
 test("a long motorway curve is no bend; GPS wobble makes no bends", () => {
@@ -139,7 +145,10 @@ test("a long motorway curve is no bend; GPS wobble makes no bends", () => {
     drift = 0.9 * drift + 0.6 * Math.sin(i * 2.3);
     return { ...fix, lon: fix.lon + drift / M_PER_DEG };
   });
-  assert.equal(courseDifficulty(wobbly).bendsPerKm, 0);
+  const wobble = courseDifficulty(wobbly);
+  assert.equal(wobble.linkedPerKm, 0);
+  assert.equal(wobble.turnsPerKm, 0);
+  assert.equal(wobble.difficulty, 0);
 });
 
 test("hills count up and down; altitude noise doesn't", () => {
@@ -153,8 +162,10 @@ test("hills count up and down; altitude noise doesn't", () => {
     road(4000, { altitudeAt: (metres) => (metres <= 2000 ? metres / 20 : 200 - metres / 20) }),
   );
   assert.ok(Math.abs(hill.hillsPerKm - 50) < 5, `hills ${hill.hillsPerKm} m/km`);
-  assert.ok(hill.hills > 1.5 && hill.hills <= DIFFICULTY.hills.max, `hills ${hill.hills}`);
-  assert.ok(Math.abs(hill.difficulty - (hill.turning + hill.bends + hill.hills)) <= 0.15);
+  assert.ok(hill.hills > 1.2 && hill.hills <= DIFFICULTY.hills.max, `hills ${hill.hills}`);
+  assert.ok(
+    Math.abs(hill.difficulty - (hill.twisty + hill.curvy + hill.turns + hill.hills)) <= 0.15,
+  );
 });
 
 test("a gap (tunnel) doesn't turn into a bend", () => {
@@ -171,4 +182,44 @@ test("finalized drives carry the difficulty; the demo drive has some", () => {
   const done = finalizeDrive(makeDrive({ source: "demo", fixes: demoFixes(T0) }));
   assert.ok(done.summary.course, "demo drive has a course difficulty");
   assert.ok(done.summary.course.difficulty > 0 && done.summary.course.difficulty <= 10);
+});
+
+/** A city grid: straight blocks with a right-angle junction turn every `block` metres. */
+function gridHeading(block, turnMetres = 20) {
+  return (metres) => {
+    const corner = Math.floor(metres / block);
+    const into = metres % block;
+    // Alternate right and left so the route zigzags across the grid.
+    const before = (corner % 2 ? 90 : 0) * 1;
+    const turning = into > block - turnMetres ? (into - (block - turnMetres)) / turnMetres : 0;
+    return before + (corner % 2 ? -90 : 90) * turning;
+  };
+}
+
+test("a city grid's junction turns are easy; bend after bend is hard", () => {
+  // Copenhagen-like: a 90° junction turn every 1 km, otherwise straight.
+  const city = courseDifficulty(road(5000, { headingAt: gridHeading(1000), speed: 8 }));
+  // Mountain road: 70° bends with 100 m between them, one after another.
+  const mountain = courseDifficulty(
+    road(5000, {
+      headingAt: bendyHeading({ arcMetres: 120, turnDegrees: 70, straightMetres: 100 }),
+      speed: 12,
+    }),
+  );
+  assert.equal(city.linkedPerKm, 0);
+  assert.ok(city.turnsPerKm >= 0.8 && city.turnsPerKm <= 1.2, `turns ${city.turnsPerKm}`);
+  assert.ok(city.difficulty <= 1.5, `city ${city.difficulty}`);
+  assert.ok(mountain.difficulty >= 5, `mountain ${mountain.difficulty}`);
+});
+
+test("findBends joins pieces turning the same way and drops small wiggles", () => {
+  const bends = findBends([0, 30, 40, 0, 12, 0, -25, -30, null, 50, 5]);
+  assert.deepEqual(
+    bends.map((b) => [b.direction, b.degrees, b.start, b.end]),
+    [
+      [1, 70, 1, 2],
+      [-1, 55, 6, 7],
+      [1, 50, 9, 9],
+    ],
+  );
 });

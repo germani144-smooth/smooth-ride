@@ -59,9 +59,12 @@ smoothness, not speed). Served by GitHub Pages from `main` at `https://germani14
 - Course difficulty (0.0-10.0, `courseDifficulty` in `js/core/difficulty.js`, stored as
   `summary.course`) is shown next to the score and never changes it: in History per drive,
   and live for the trip so far. Only the road's shape counts, never speed (the user's own
-  driving must not move it; a unit test drives the same road at two speeds): turning 4.5,
-  bends 3, hills 2.5; every number lives in `DIFFICULTY`. Calibration: Madeira drives about
-  5.5-7 before hills, a Danish motorway about 0. Changing it also bumps `ANALYSIS_VERSION`.
+  driving must not move it; a unit test drives the same road at two speeds): twisty 4 (bends
+  following another within 200 m), curvy 2.5 (share of road curved), sharp turns 1.5
+  (45°+ per km), hills 2; every number lives in `DIFFICULTY`. Junction turns in a city grid
+  must not look like a mountain road (a unit test checks). Calibration: Madeira drives about
+  5-5.6 before hills, Copenhagen city about 2.4, a Danish motorway 0. Changing it also bumps
+  `ANALYSIS_VERSION`.
 - Never reload the page for an update while a drive is recording.
 - Languages: English (default), Danish, Brazilian Portuguese. No user-visible text in code or
   HTML without a key: static text uses `data-i18n` / `data-i18n-aria` (applied by
@@ -94,6 +97,10 @@ smoothness, not speed). Served by GitHub Pages from `main` at `https://germani14
   1.4; 8-field rows stay valid. On the Drive tab a connected car adds the throttle bar
   (pedal PID 49, else throttle valve 11, scaled by `createThrottleScale`) and puts fuel use
   in the jerk tile. No rpm on the Drive tab, no brake bar (OBD-II has no brake reading).
+  Cars without fuel rate (5E) or MAF (10), like the user's Ford 1.5 EcoBoost, get fuel
+  estimated from engine load × rpm × engine size (`loadFuelRateLh`; engine size in Settings,
+  stored as `smooth-ride.engineLitres`). Drives keep `obdInfo` (supported PIDs, fuel source,
+  engine size), an optional field, so older drives and exports stay valid.
 - The page is pinned to the screen (`body { position: fixed; inset: 0 }`); only `<main>`
   scrolls.
 - Live view must work in Android split screen next to Google Maps (short strip, big numbers);

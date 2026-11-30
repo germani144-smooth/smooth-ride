@@ -100,11 +100,13 @@ export function createDrivesView({ list, profile, importInput, demoButton, statu
       el("h3", { text: t("course.title") }),
       el("div", { class: "stats" }, [
         stat(t("course.difficulty"), fmtNumber(c.difficulty, 1)),
-        stat(t("course.turning"), fmtNumber(c.turning, 1)),
-        stat(t("course.bends"), fmtNumber(c.bends, 1)),
+        stat(t("course.twisty"), fmtNumber(c.twisty, 1)),
+        stat(t("course.curvy"), fmtNumber(c.curvy, 1)),
+        stat(t("course.turns"), fmtNumber(c.turns, 1)),
         stat(t("course.hills"), c.hills == null ? "--" : fmtNumber(c.hills, 1)),
-        stat(t("course.turningPerKm"), String(c.turningPerKm)),
-        stat(t("course.bendsPerKm"), fmtNumber(c.bendsPerKm, 1)),
+        stat(t("course.linkedPerKm"), fmtNumber(c.linkedPerKm, 1)),
+        stat(t("course.curvedShare"), String(Math.round(c.curvedShare * 100))),
+        stat(t("course.turnsPerKm"), fmtNumber(c.turnsPerKm, 1)),
         stat(t("course.hillsPerKm"), c.hillsPerKm == null ? "--" : fmtNumber(c.hillsPerKm, 1)),
       ]),
     ]);

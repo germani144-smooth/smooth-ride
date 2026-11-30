@@ -52,6 +52,7 @@ const drivesView = createDrivesView({
 
 // OBD-II car data through a paired Bluetooth ELM327 adapter (optional).
 const car = createCar({
+  getEngineLitres: () => engineLitres(),
   els: {
     button: $("#car-btn"),
     status: $("#car-status"),
@@ -123,6 +124,21 @@ createSwipe({
   labelFor: (name) => $(`.tabs button[data-tab="${name}"]`).textContent,
   onSwitch: (name) => showView(name),
   isBlocked: () => recorder.recording(),
+});
+
+// ---- Settings: engine size (for estimating fuel when the car doesn't report it) ----
+function engineLitres() {
+  const value = Number(store.get("engineLitres", null));
+  return value > 0 ? value : null;
+}
+const engineInput = $("#engine-litres");
+engineInput.value = engineLitres() ?? "";
+engineInput.addEventListener("change", () => {
+  const value = Number(engineInput.value.replace(",", "."));
+  const valid = value >= 0.5 && value <= 10;
+  store.set("engineLitres", valid ? Math.round(value * 10) / 10 : null);
+  engineInput.value = engineLitres() ?? "";
+  $("#engine-status").textContent = valid ? t("settings.engineSaved") : "";
 });
 
 // ---- Settings: language and About ----
