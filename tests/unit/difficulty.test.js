@@ -52,8 +52,7 @@ test("each part ignores its floor and levels off at its maximum", () => {
   assert.ok(Math.abs(part(110, options) - 4.5 * (1 - Math.exp(-1))) < 1e-9);
   assert.ok(part(100000, options) <= 4.5);
   assert.ok(part(100000, options) > 4.49);
-  const max =
-    DIFFICULTY.twisty.max + DIFFICULTY.curvy.max + DIFFICULTY.turns.max + DIFFICULTY.hills.max;
+  const max = DIFFICULTY.twisty.max + DIFFICULTY.curvy.max + DIFFICULTY.turns.max;
   assert.equal(max, 10);
 });
 
@@ -63,8 +62,6 @@ test("a straight, flat road is 0.0", () => {
   assert.equal(result.twisty, 0);
   assert.equal(result.curvy, 0);
   assert.equal(result.turns, 0);
-  assert.equal(result.hills, null); // no altitude recorded
-  assert.equal(result.hillsPerKm, null);
 });
 
 test("short drives get no difficulty", () => {
@@ -151,21 +148,13 @@ test("a long motorway curve is no bend; GPS wobble makes no bends", () => {
   assert.equal(wobble.difficulty, 0);
 });
 
-test("hills count up and down; altitude noise doesn't", () => {
-  // ±3 m of altitude jitter on a level road: under the dead band.
-  const noisy = courseDifficulty(
-    road(4000, { altitudeAt: (metres) => 50 + 3 * Math.sin(metres * 0.09) }),
-  );
-  assert.equal(noisy.hills, 0);
-  // Up 100 m over 2 km, then down 100 m: 200 m of up and down over 4 km = 50 m/km.
+test("hills don't count: a straight road going up and down is 0.0", () => {
+  // Up 100 m over 2 km, then down again: steep, but straight.
   const hill = courseDifficulty(
     road(4000, { altitudeAt: (metres) => (metres <= 2000 ? metres / 20 : 200 - metres / 20) }),
   );
-  assert.ok(Math.abs(hill.hillsPerKm - 50) < 5, `hills ${hill.hillsPerKm} m/km`);
-  assert.ok(hill.hills > 1.2 && hill.hills <= DIFFICULTY.hills.max, `hills ${hill.hills}`);
-  assert.ok(
-    Math.abs(hill.difficulty - (hill.twisty + hill.curvy + hill.turns + hill.hills)) <= 0.15,
-  );
+  assert.equal(hill.difficulty, 0);
+  assert.equal("hills" in hill, false);
 });
 
 test("a gap (tunnel) doesn't turn into a bend", () => {

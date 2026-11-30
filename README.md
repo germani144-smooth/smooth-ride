@@ -220,32 +220,36 @@ shows it for the trip so far (from 1 km). It never changes the score.
 Only the road's shape counts, never speed: driving the same road faster or slower gives the
 same difficulty. The road is cut into 100 m pieces and each piece's turn is added up with
 its direction, so GPS wobble cancels out; neighbouring pieces turning the same way make one
-bend (it counts once it has turned 20°). Opening a drive shows the four parts:
+bend (it counts once it has turned 20°). Opening a drive shows the three parts:
 
-- **Twisty, up to 4:** bends that come straight after another bend (within 200 m), per km.
+- **Twisty, up to 6:** bends that come straight after another bend (within 200 m), per km.
   That's what makes a mountain road hard. A city grid's junction turns are far apart, so
   they barely count here.
-- **Curvy, up to 2.5:** the share of the road that is curved (15° or more per 100 m, a
-  radius under about 380 m).
-- **Sharp turns, up to 1.5:** turns of 45° or more per km, wherever they are: junctions,
-  roundabouts, hairpins.
-- **Hills, up to 2:** metres up plus metres down per km, from GPS altitude smoothed over
-  150 m of road, with a 5 m dead band so altitude noise doesn't count. Only drives recorded
-  from 1.1 on (or GPX files with elevation) have altitude.
+- **Curvy, up to 3:** the share of the road that is curved (15° or more per 100 m, a radius
+  under about 380 m).
+- **Sharp turns, up to 1:** turns of 45° or more per km, wherever they are: junctions,
+  roundabouts, hairpins. It weighs little because a city grid has as many sharp turns per km
+  as Madeira (about 1); bends following each other is what tells them apart.
+
+Hills don't count: a straight road going up and down is easy to drive smoothly. (Altitude is
+still saved with each drive, it just isn't part of the difficulty.)
 
 Each part ignores a baseline every road has (0.2 linked bends per km, 25 % of the road
-curved, 2 m/km of up and down) and levels off towards its maximum: points = max × (1 −
-e^-(value − baseline) / scale), with scales of 1 linked bend per km, 0.2 (20 % of the road),
-1.5 sharp turns per km and 30 m/km.
+curved) and levels off towards its maximum: points = max × (1 − e^-(value − baseline) /
+scale), with scales of 0.8 linked bends per km, 0.15 (15 % of the road) and 1.5 sharp turns
+per km.
 
 Why it changed in 1.7: the earlier version added up degrees turned per km and counted any
 turn over 60° twice, so four ordinary right-angle junction turns on a 4.7 km Copenhagen
 drive scored 5.9, as hard as Madeira. What separates a twisty road from a city grid is bends
-following each other: 0.4 per km in Copenhagen against 1.2 to 1.7 in Madeira.
+following each other: 0.4 per km in Copenhagen against 1.2 to 1.7 in Madeira. In 1.8 hills
+were dropped, sharp turns weigh less, and twisty and curvy climb faster, so the scale
+matches how the roads feel to drive.
 
-Calibration: Madeira town 5.3, expressway 5.6 and VR1 motorway 5.0 (before hills, which add
-about 1 to 2 there), Copenhagen city 2.4, and simulated Danish roads: a motorway 0, a
-gently curving country road 0.3. Drives under 1 km get no difficulty.
+Calibration, against how the roads feel: Madeira town 7.5, expressway 8.0 and VR1 motorway
+7.1, Copenhagen city 3.2, and simulated Danish roads: a motorway 0, a gently curving country
+road 0.2. Drives under 1 km
+get no difficulty.
 
 ### Coming next
 

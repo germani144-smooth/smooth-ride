@@ -5,7 +5,7 @@
 import { distance, bearing, wrapAngle } from "./geo.js";
 
 // Bump when the scoring changes; stored drives are re-scored automatically.
-export const ANALYSIS_VERSION = 8; // 2: car data; 3: sideways fixes; 4: ribbon; 5-8: difficulty
+export const ANALYSIS_VERSION = 9; // 2: car data; 3: sideways fixes; 4: ribbon; 5-9: difficulty
 
 export const DEFAULTS = {
   maxAccuracy: 30, // m; worse fixes are ignored

@@ -103,11 +103,9 @@ export function createDrivesView({ list, profile, importInput, demoButton, statu
         stat(t("course.twisty"), fmtNumber(c.twisty, 1)),
         stat(t("course.curvy"), fmtNumber(c.curvy, 1)),
         stat(t("course.turns"), fmtNumber(c.turns, 1)),
-        stat(t("course.hills"), c.hills == null ? "--" : fmtNumber(c.hills, 1)),
         stat(t("course.linkedPerKm"), fmtNumber(c.linkedPerKm, 1)),
         stat(t("course.curvedShare"), String(Math.round(c.curvedShare * 100))),
         stat(t("course.turnsPerKm"), fmtNumber(c.turnsPerKm, 1)),
-        stat(t("course.hillsPerKm"), c.hillsPerKm == null ? "--" : fmtNumber(c.hillsPerKm, 1)),
       ]),
     ]);
   }

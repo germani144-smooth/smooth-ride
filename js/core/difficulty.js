@@ -3,18 +3,18 @@
 // so driving faster or slower can't change it.
 //
 // The road is cut into 100 m pieces; each piece's turn is added up with its direction, so GPS
-// wobble cancels out. Neighbouring pieces turning the same way make one bend. Four parts, each
-// ignoring a baseline every road has (floor) and levelling off so the total stays under 10:
-//   twisty (up to 4)   bends that come straight after another bend (within 200 m), per km:
+// wobble cancels out. Neighbouring pieces turning the same way make one bend. Three parts,
+// each ignoring a baseline every road has (floor) and levelling off so the total stays under 10:
+//   twisty (up to 6)   bends that come straight after another bend (within 200 m), per km:
 //                      what makes a mountain road hard. A city grid's junction turns are
 //                      far apart and barely count.
-//   curvy (up to 2.5)  the share of the road that is curved (15° or more per 100 m)
-//   turns (up to 1.5)  sharp turns of 45° or more per km, wherever they are: junctions,
+//   curvy (up to 3)    the share of the road that is curved (15° or more per 100 m)
+//   turns (up to 1)    sharp turns of 45° or more per km, wherever they are: junctions,
 //                      roundabouts, hairpins
-//   hills (up to 2)    metres up plus metres down per km (only drives recorded with altitude,
-//                      1.1+, or GPX files with elevation)
-// Calibrated on Madeira (town, expressway, VR1 about 5 to 6 before hills), Copenhagen city
-// (about 2) and simulated Danish roads (motorway 0, country road under 1).
+// Hills don't count: a straight road going up and down is easy to drive smoothly.
+// Calibrated on how the user rates the roads: Madeira (town, expressway, VR1) 7 to 8,
+// Copenhagen city about 3, Danish motorway 0. Sharp turns weigh little because a city grid
+// has as many per km as Madeira; bends following each other is what tells them apart.
 // Pure: works on unpacked fixes { t, lat, lon, speed, accuracy, altitude }.
 import { distance, bearing, wrapAngle } from "./geo.js";
 
@@ -30,12 +30,9 @@ export const DIFFICULTY = {
   linkGap: 2, // pieces (200 m); a bend starting this soon after the last one is linked
   curved: 15, // degrees per 100 m (radius under about 380 m) makes a piece curved
   sharpTurn: 45, // degrees; a bend turning this much is a sharp turn
-  altitudeSmoothing: 150, // m of road; GPS altitude is noisy (per metre, so speed can't matter)
-  hillDeadBand: 5, // m; altitude must move this far up or down to count
-  twisty: { max: 4, floor: 0.2, scale: 1 }, // linked bends per km
-  curvy: { max: 2.5, floor: 0.25, scale: 0.2 }, // share of the road curved, 0-1
-  turns: { max: 1.5, floor: 0, scale: 1.5 }, // sharp turns per km
-  hills: { max: 2, floor: 2, scale: 30 }, // m up + down per km
+  twisty: { max: 6, floor: 0.2, scale: 0.8 }, // linked bends per km
+  curvy: { max: 3, floor: 0.25, scale: 0.15 }, // share of the road curved, 0-1
+  turns: { max: 1, floor: 0, scale: 1.5 }, // sharp turns per km
 };
 
 /** Each part saturates: max · (1 − e^(−(value − floor)/scale)). */
@@ -72,20 +69,16 @@ export function findBends(pieces, options = DIFFICULTY) {
 }
 
 /**
- * Returns { difficulty, twisty, curvy, turns, hills, linkedPerKm, curvedShare, turnsPerKm,
- * hillsPerKm } or null for drives under 1 km. hills and hillsPerKm are null without altitude.
+ * Returns { difficulty, twisty, curvy, turns, linkedPerKm, curvedShare, turnsPerKm } or null
+ * for drives under 1 km.
  */
 export function courseDifficulty(allFixes, options = DIFFICULTY) {
   const fixes = allFixes.filter((f) => f.accuracy == null || f.accuracy <= options.maxAccuracy);
   let metres = 0;
-  let upAndDown = 0; // m
-  let hasAltitude = false;
 
   let previous = null;
   let points = []; // resampled points of the current unbroken stretch
   let sinceLast = 0;
-  let altitudeAverage = null;
-  let altitudeAnchor = null; // smoothed altitude at the last counted rise or fall
 
   const pieces = []; // signed degrees per 100 m piece; null marks a gap
   let pieceTurn = 0;
@@ -111,21 +104,18 @@ export function courseDifficulty(allFixes, options = DIFFICULTY) {
 
   for (const fix of fixes) {
     const interval = previous ? (fix.t - previous.t) / 1000 : 0;
-    let stepMetres = 0;
     if (previous && interval > options.maxGap) {
       // A gap: start a fresh stretch, don't join across it.
       closePiece();
       pieces.push(null);
       points = [];
       sinceLast = 0;
-      altitudeAverage = null;
-      altitudeAnchor = null;
       previous = null;
     }
     if (previous) {
-      stepMetres = distance(previous.lat, previous.lon, fix.lat, fix.lon);
-      metres += stepMetres;
-      sinceLast += stepMetres;
+      const step = distance(previous.lat, previous.lon, fix.lat, fix.lon);
+      metres += step;
+      sinceLast += step;
     }
     if (!points.length || sinceLast >= options.step) {
       points.push(fix);
@@ -133,22 +123,6 @@ export function courseDifficulty(allFixes, options = DIFFICULTY) {
       if (points.length >= 3) addTurn();
     }
 
-    if (fix.altitude != null) {
-      hasAltitude = true;
-      altitudeAverage =
-        altitudeAverage == null
-          ? fix.altitude
-          : altitudeAverage +
-            (1 - Math.exp(-stepMetres / options.altitudeSmoothing)) *
-              (fix.altitude - altitudeAverage);
-      if (altitudeAnchor == null) altitudeAnchor = altitudeAverage;
-      // Count rises and falls once they pass the dead band, so noise around a level road
-      // adds nothing.
-      if (Math.abs(altitudeAverage - altitudeAnchor) >= options.hillDeadBand) {
-        upAndDown += Math.abs(altitudeAverage - altitudeAnchor);
-        altitudeAnchor = altitudeAverage;
-      }
-    }
     previous = fix;
   }
   closePiece();
@@ -168,21 +142,17 @@ export function courseDifficulty(allFixes, options = DIFFICULTY) {
     : 0;
   const turnsPerKm = bends.filter((bend) => bend.degrees >= options.sharpTurn).length / km;
   const linkedPerKm = linked / km;
-  const hillsPerKm = hasAltitude ? upAndDown / km : null;
 
   const twisty = part(linkedPerKm, options.twisty);
   const curvy = part(curvedShare, options.curvy);
   const turns = part(turnsPerKm, options.turns);
-  const hills = hillsPerKm == null ? 0 : part(hillsPerKm, options.hills);
   return {
-    difficulty: round1(twisty + curvy + turns + hills),
+    difficulty: round1(twisty + curvy + turns),
     twisty: round1(twisty),
     curvy: round1(curvy),
     turns: round1(turns),
-    hills: hillsPerKm == null ? null : round1(hills),
     linkedPerKm: round2(linkedPerKm),
     curvedShare: round2(curvedShare),
     turnsPerKm: round2(turnsPerKm),
-    hillsPerKm: hillsPerKm == null ? null : round1(hillsPerKm),
   };
 }

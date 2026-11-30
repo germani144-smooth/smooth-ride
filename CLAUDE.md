@@ -59,11 +59,12 @@ smoothness, not speed). Served by GitHub Pages from `main` at `https://germani14
 - Course difficulty (0.0-10.0, `courseDifficulty` in `js/core/difficulty.js`, stored as
   `summary.course`) is shown next to the score and never changes it: in History per drive,
   and live for the trip so far. Only the road's shape counts, never speed (the user's own
-  driving must not move it; a unit test drives the same road at two speeds): twisty 4 (bends
-  following another within 200 m), curvy 2.5 (share of road curved), sharp turns 1.5
-  (45°+ per km), hills 2; every number lives in `DIFFICULTY`. Junction turns in a city grid
-  must not look like a mountain road (a unit test checks). Calibration: Madeira drives about
-  5-5.6 before hills, Copenhagen city about 2.4, a Danish motorway 0. Changing it also bumps
+  driving must not move it; a unit test drives the same road at two speeds): twisty 6 (bends
+  following another within 200 m), curvy 3 (share of road curved), sharp turns 1 (45°+ per
+  km; a city grid has as many as Madeira, so it weighs little); every number lives in `DIFFICULTY`. Hills don't count (the user: a straight road going
+  up and down isn't hard); altitude is still stored on fixes. Junction turns in a city grid
+  must not look like a mountain road (a unit test checks). Calibration (the user's
+  perception): Madeira drives 7-8, Copenhagen city about 3, a Danish motorway 0. Changing it also bumps
   `ANALYSIS_VERSION`.
 - Never reload the page for an update while a drive is recording.
 - Languages: English (default), Danish, Brazilian Portuguese. No user-visible text in code or

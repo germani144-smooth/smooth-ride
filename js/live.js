@@ -80,7 +80,7 @@ export function createRecorder({ els, onStopped, car = null }) {
       lon: c.longitude,
       speed: c.speed ?? null,
       accuracy: c.accuracy ?? null,
-      altitude: c.altitude ?? null, // metres; for course difficulty (climb)
+      altitude: c.altitude ?? null, // metres; stored with the drive (not used for scoring)
     };
     const sample = analyzer.push(fix);
     if (!sample) {
