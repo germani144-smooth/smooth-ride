@@ -8,6 +8,7 @@ import {
   fuelRateLh,
   createElmSession,
   loadFuelRateLh,
+  LOAD_FUEL_FACTOR,
   PETROL,
 } from "../../js/core/elm.js";
 import {
@@ -259,8 +260,8 @@ test("cars without fuel rate or air flow: fuel estimated from engine load once t
   assert.equal(session.fuelSource, "load");
   assert.deepEqual(session.plan(), { fast: ["0D", "0C", "49", "04"], slow: ["05"] });
   const row = await session.poll();
-  // 35 % × 1.184 g/L × 1.5 L × 1800/120 = 9.32 g/s of air → 3.09 L/h of petrol.
-  close(row.fuelRate, (0.35 * 1.184 * 1.5 * 15 * 3600) / (14.7 * 740), 0.02);
+  // 35 % × 1.184 g/L × 1.5 L × 1800/120 × 0.78 = 7.27 g/s of air → 2.41 L/h of petrol.
+  close(row.fuelRate, (0.35 * 1.184 * 1.5 * 15 * 0.78 * 3600) / (14.7 * 740), 0.02);
   close(row.load, 35, 0.5);
   assert.deepEqual(session.info, { pids: supported, fuel: "load", engineLitres: 1.5 });
 });
@@ -268,9 +269,11 @@ test("cars without fuel rate or air flow: fuel estimated from engine load once t
 test("loadFuelRateLh: needs load, rpm and a real engine size", () => {
   close(
     loadFuelRateLh({ load: 100, rpm: 6000 }, 1.5),
-    (1.184 * 1.5 * 50 * 3600) / (14.7 * 740),
+    (1.184 * 1.5 * 50 * LOAD_FUEL_FACTOR * 3600) / (14.7 * 740),
     1e-9,
   );
+  // Calibrated against the Mondeo's dashboard: 1.28 times lower than the raw estimate.
+  close(LOAD_FUEL_FACTOR, 1 / 1.28, 0.01);
   assert.equal(loadFuelRateLh({ load: null, rpm: 1000 }, 1.5), null);
   assert.equal(loadFuelRateLh({ load: 30, rpm: 1000 }, null), null);
   assert.equal(loadFuelRateLh({ load: 30, rpm: 1000 }, 0), null);
@@ -284,4 +287,18 @@ test("a measured fuel reading always wins over the estimate", async () => {
   await session.init();
   assert.equal(session.fuelSource, "maf");
   assert.equal(session.needsEngineSize, false);
+});
+
+test("drives with estimated fuel are summed again from load and rpm (older estimates get fixed)", () => {
+  // Two rows a second apart at 40 % load, 2000 rpm, 50 km/h; stored fuel rate from an old,
+  // too-high estimate (9 L/h).
+  const rows = [
+    [0, 50, 2000, null, null, 40, 85, 9, 30],
+    [1000, 50, 2000, null, null, 40, 85, 9, 30],
+  ];
+  const info = { fuel: "load", engineLitres: 1.5, pids: [] };
+  const expected = loadFuelRateLh({ load: 40, rpm: 2000 }, 1.5) / 3600; // litres in 1 s
+  close(summarizeCar(rows, 1000, info).litres, expected, 1e-9);
+  // Without the info, the stored fuel rate is used as before.
+  close(summarizeCar(rows, 1000).litres, 9 / 3600, 1e-9);
 });

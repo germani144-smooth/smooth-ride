@@ -220,7 +220,8 @@ test("cars without a fuel reading: enter the engine size, fuel use is estimated"
 
   await page.getByTestId("car-connect").click();
   await expect(page.locator("#car-status")).toContainText("estimated from engine load");
-  // 35 % load at 1800 rpm on 1.5 L: 3.09 L/h; at the fake car's 50 km/h that's 6.2 L/100 km.
+  // 35 % load at 1800 rpm on 1.5 L, × 0.78: 2.41 L/h; at the fake car's 50 km/h that's
+  // 4.8 L/100 km.
   await expect(page.getByTestId("jerk-label")).toHaveText("L/100");
-  await expect(page.getByTestId("jerk")).toHaveText("6.2");
+  await expect(page.getByTestId("jerk")).toHaveText("4.8");
 });

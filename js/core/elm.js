@@ -107,15 +107,24 @@ export function fuelRateLh({ fuelRate, maf }) {
 export const AIR_DENSITY = 1.184;
 
 /**
+ * Engine load overstates the air a turbo engine really burns fuel on (Torque has a similar
+ * "volumetric efficiency" setting). Calibrated on a Ford Mondeo 1.5 EcoBoost against its
+ * dashboard: without it the estimate read 7.5-8 where the car showed 6, and 12.5-13 where
+ * it showed 10, so about 1.28 times too high at both ends.
+ */
+export const LOAD_FUEL_FACTOR = 0.78;
+
+/**
  * Fuel use (L/h) estimated from engine load and rpm, for cars that report neither fuel rate
  * nor mass air flow (many Fords). Engine load (PID 04) is the air the engine takes in as a
  * share of what it could take in, so air ≈ load × engine size × rpm / 2 strokes, at standard
- * air density; fuel follows at the petrol air-to-fuel ratio. Needs the engine size in litres.
- * An estimate: good to roughly ±15 %.
+ * air density, times LOAD_FUEL_FACTOR; fuel follows at the petrol air-to-fuel ratio. Needs
+ * the engine size in litres. An estimate.
  */
 export function loadFuelRateLh({ load, rpm }, engineLitres) {
   if (load == null || rpm == null || !(engineLitres > 0)) return null;
-  const airGramsPerSecond = (load / 100) * AIR_DENSITY * engineLitres * (rpm / 120);
+  const airGramsPerSecond =
+    (load / 100) * AIR_DENSITY * engineLitres * (rpm / 120) * LOAD_FUEL_FACTOR;
   return fuelRateLh({ fuelRate: null, maf: airGramsPerSecond });
 }
 

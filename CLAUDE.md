@@ -99,8 +99,10 @@ smoothness, not speed). Served by GitHub Pages from `main` at `https://germani14
   (pedal PID 49, else throttle valve 11, scaled by `createThrottleScale`) and puts fuel use
   in the jerk tile. No rpm on the Drive tab, no brake bar (OBD-II has no brake reading).
   Cars without fuel rate (5E) or MAF (10), like the user's Ford 1.5 EcoBoost, get fuel
-  estimated from engine load × rpm × engine size (`loadFuelRateLh`; engine size in Settings,
-  stored as `smooth-ride.engineLitres`). Drives keep `obdInfo` (supported PIDs, fuel source,
+  estimated from engine load × rpm × engine size × `LOAD_FUEL_FACTOR` (0.78, calibrated on
+  the Mondeo's dashboard; `loadFuelRateLh`; engine size in Settings, stored as
+  `smooth-ride.engineLitres`). Summaries of estimated drives recompute fuel from load and rpm,
+  so a better factor fixes old drives (bump `ANALYSIS_VERSION`). Drives keep `obdInfo` (supported PIDs, fuel source,
   engine size), an optional field, so older drives and exports stay valid.
 - The page is pinned to the screen (`body { position: fixed; inset: 0 }`); only `<main>`
   scrolls.

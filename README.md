@@ -130,9 +130,15 @@ Many cars, Fords especially, report neither over standard OBD (the dashboard's f
 from the car's own network). Then the status line asks for the engine size: enter it in
 **Settings → Engine size (litres)** (for example 1.5) and connect again. Fuel is then
 estimated from engine load and rpm: air = load × engine size × rpm ÷ 2 at standard air
-density (1.184 g/L), then fuel as above. Engine load is read every cycle for this. It's an
-estimate, good to roughly ±15 %; the status line says when fuel is estimated. Each drive
-keeps which readings the car supported and where its fuel figures came from (`obdInfo`). Consumption per 100 km uses the drive's GPS distance. The
+density (1.184 g/L), times a correction of 0.78, then fuel as above. Engine load is read
+every cycle for this. The correction comes from comparing with a Mondeo 1.5 EcoBoost's
+dashboard: without it the estimate read about 1.28 times too high (7.5-8 where the car showed
+6, 12.5-13 where it showed 10), because engine load on a turbo engine overstates the air it
+burns fuel on. The status line says when fuel is estimated. Fuel totals for estimated drives
+are worked out again from the stored load and rpm whenever the estimate improves. Each drive
+keeps which readings the car supported and where its fuel figures came from (`obdInfo`).
+
+Consumption per 100 km uses the drive's GPS distance. The
 smoothness score still comes from GPS only, so drives with and without the car connected
 compare fairly.
 

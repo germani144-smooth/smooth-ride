@@ -1,5 +1,5 @@
 // Car (OBD) data in drives: compact rows, the drive's fuel summary and live consumption.
-import { ROW, ROW_LENGTH_BEFORE_PEDAL } from "./elm.js";
+import { ROW, ROW_LENGTH_BEFORE_PEDAL, loadFuelRateLh } from "./elm.js";
 
 const IDX = Object.fromEntries(ROW.map((k, i) => [k, i]));
 const MAX_GAP = 5; // s; longer gaps between rows are not integrated
@@ -37,10 +37,17 @@ export function isValidRows(rows) {
 
 /**
  * Summary of a drive's car data. `distance` (m) is the drive's GPS distance, so consumption
- * per 100 km uses the same distance as everything else. Returns null without rows.
+ * per 100 km uses the same distance as everything else. Returns null without rows. When the
+ * drive's fuel was estimated from engine load (`info.fuel === "load"`), fuel is worked out
+ * again from each row's load and rpm, so a better estimate also corrects older drives.
  */
-export function summarizeCar(rows, distance) {
+export function summarizeCar(rows, distance, info = null) {
   if (!Array.isArray(rows) || rows.length < 2) return null;
+  const estimated = info?.fuel === "load" && info.engineLitres > 0;
+  const fuelRateOf = (row) =>
+    estimated
+      ? loadFuelRateLh({ load: row[IDX.load], rpm: row[IDX.rpm] }, info.engineLitres)
+      : row[IDX.fuelRate];
   let litres = 0;
   let idleLitres = 0;
   let fuelTime = 0;
@@ -76,8 +83,8 @@ export function summarizeCar(rows, distance) {
     if (!(dt > 0) || dt > MAX_GAP) continue;
     time += dt;
     if (cool != null && cool < 70) coldTime += dt;
-    const f0 = p[IDX.fuelRate];
-    const f1 = r[IDX.fuelRate];
+    const f0 = fuelRateOf(p);
+    const f1 = fuelRateOf(r);
     if (f0 != null && f1 != null) {
       const l = (((f0 + f1) / 2) * dt) / 3600;
       litres += l;

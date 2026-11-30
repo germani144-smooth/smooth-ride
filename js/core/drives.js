@@ -47,7 +47,7 @@ export function finalizeDrive(drive) {
   const fixes = drive.fixes.map(unpackFix);
   const summary = analyzeFixes(fixes);
   // Car (OBD) data, if an adapter was connected: fuel per GPS distance, RPM, throttle.
-  summary.car = drive.obd ? summarizeCar(drive.obd, summary.distance) : null;
+  summary.car = drive.obd ? summarizeCar(drive.obd, summary.distance, drive.obdInfo) : null;
   // Where along the drive it went firm or harsh (the strip under each drive in History).
   summary.ribbon = buildRibbon(fixes);
   // How hard the road was (0-10), shown next to the score; never changes it.
